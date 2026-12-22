@@ -32,14 +32,14 @@ async function review(request, env) {
     return fail('Verify the evidence and ICP.',400);
   try {
     const response = await fetch(hook,{
-      method:'POST',redirect:'error',
+      method:'POST',redirect:'manual',
       headers:{'Content-Type':'application/json','X-Baja-Review-Key':key},
       body:JSON.stringify({action,id,version,profile,confirmed,reviewer})
     });
     if (!response.ok) return fail('Review service returned HTTP '+response.status+'. Refresh before retrying.',502);
     const result = await response.json().catch(()=>null);
     if (!result) return fail('No receipt returned. Refresh the queue before retrying.',502);
-    if (action==='list' && result.ok!==true) return fail('The queue returned an unexpected response.',502);
+    if (action==='list' && (result.ok!==true || !Array.isArray(result.rows))) return fail('The queue returned an unexpected response.',502);
     if (!response.ok || result?.ok !== true || (action === 'list' ? !Array.isArray(result.rows) :
         !result.status || String(result.id)!==String(id))) throw Error();
     return json(action==='list' ? {rows:result.rows} : {status:result.status});
